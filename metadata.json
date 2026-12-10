@@ -1,0 +1,6 @@
+{
+  "name": "TelaCast",
+  "description": "Gravador de tela completo com áudio interno e externo, menu flutuante com desenho na tela e editor rápido com corte e exportação.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">TelaCast</string>
+    <string name="nav_studio">Estúdio</string>
+    <string name="nav_library">Gravações</string>
+    <string name="action_start_recording">Iniciar Gravação</string>
+    <string name="action_stop_recording">Parar Gravação</string>
+    <string name="action_pause_recording">Pausar</string>
+    <string name="action_resume_recording">Retomar</string>
+    <string name="action_floating_menu">Ativar Menu Flutuante</string>
+    <string name="action_edit_video">Editar</string>
+    <string name="action_export_video">Exportar Vídeo</string>
+    <string name="action_save_gallery">Salvar na Galeria</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_delete">Excluir</string>
+    <string name="notification_channel_name">Gravação de Tela</string>
+    <string name="notification_channel_desc">Controles em tempo real durante a gravação de tela e áudio</string>
+    <string name="notification_title_recording">Gravando tela…</string>
+    <string name="notification_title_paused">Gravação pausada</string>
+    <string name="notification_title_ready">Menu flutuante ativo</string>
+</resources>
