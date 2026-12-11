@@ -25,10 +25,12 @@ import com.example.model.EditConfig
 import com.example.model.ExportProgressState
 import com.example.model.ExportResolution
 import com.example.model.VideoRecording
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -129,6 +131,9 @@ class VideoEditEngine(
                         activeTransformer = null
                         val exported = recordingsRepository.extractMetadata(outputFile)
                         _exportState.value = ExportProgressState.Success(exported)
+                        CoroutineScope(Dispatchers.IO).launch {
+                            recordingsRepository.refreshRecordings()
+                        }
                     }
 
                     override fun onError(

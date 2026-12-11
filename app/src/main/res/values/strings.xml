@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TelaCast</string>
+    <string name="app_name">Game Recorder</string>
     <string name="nav_studio">Estúdio</string>
     <string name="nav_library">Gravações</string>
     <string name="action_start_recording">Iniciar Gravação</string>

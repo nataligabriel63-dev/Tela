@@ -1,5 +1,6 @@
 package com.example.service
 
+import android.Manifest
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -8,11 +9,13 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.RecordingsRepository
@@ -96,6 +99,11 @@ class ScreenRecorderService : Service() {
             ACTION_RESUME_RECORDING -> resumeCapture()
             ACTION_STOP_RECORDING -> stopCapture(openEditorAfter = true)
             ACTION_TOGGLE_DRAWING -> toggleDrawing()
+            ACTION_UPDATE_GAINS -> {
+                val internalGain = intent.getFloatExtra(EXTRA_INTERNAL_GAIN, 1.0f)
+                val micGain = intent.getFloatExtra(EXTRA_MIC_GAIN, 1.0f)
+                recorderEngine.updateGains(internalGain, micGain)
+            }
         }
         return START_NOT_STICKY
     }
@@ -167,8 +175,18 @@ class ScreenRecorderService : Service() {
             return
         }
 
-        val settings = RecorderController.latestSettings
-        val needsMic = settings.audioMode != AudioSourceMode.MUTE
+        val rawSettings = RecorderController.latestSettings
+        val hasMicPerm = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        val effectiveSettings = if (rawSettings.audioMode.requiresMicPermission && !hasMicPerm) {
+            rawSettings.copy(audioMode = AudioSourceMode.MUTE)
+        } else {
+            rawSettings
+        }
+        RecorderController.latestSettings = effectiveSettings
+        val needsMic = effectiveSettings.audioMode != AudioSourceMode.MUTE && hasMicPerm
 
         // Critical: Android 14+ requires startForeground with mediaProjection type BEFORE getMediaProjection()
         startForegroundCompat(
@@ -176,6 +194,8 @@ class ScreenRecorderService : Service() {
             includeMicrophone = needsMic,
             notification = buildNotification(RecordingStatus.COUNTDOWN, 0L),
         )
+
+        val settings = effectiveSettings
 
         if (settings.floatingMenuEnabled && overlayController.canDrawOverlays()) {
             RecorderController.updateState { it.copy(isOverlayVisible = true) }
@@ -438,7 +458,7 @@ class ScreenRecorderService : Service() {
                 "Tempo: ${FormatUtils.formatDuration(elapsedMs)} • ${RecorderController.latestSettings.audioMode.title}"
             RecordingStatus.COUNTDOWN -> "Iniciando em instantes…"
             RecordingStatus.SAVING -> "Finalizando arquivo MP4…"
-            RecordingStatus.IDLE -> "Toque para abrir o TelaCast ou iniciar pelo menu flutuante"
+            RecordingStatus.IDLE -> "Toque para abrir o Game Recorder ou iniciar pelo menu flutuante"
         }
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -529,7 +549,10 @@ class ScreenRecorderService : Service() {
         const val ACTION_RESUME_RECORDING = "com.example.action.RESUME_RECORDING"
         const val ACTION_STOP_RECORDING = "com.example.action.STOP_RECORDING"
         const val ACTION_TOGGLE_DRAWING = "com.example.action.TOGGLE_DRAWING"
+        const val ACTION_UPDATE_GAINS = "com.example.action.UPDATE_GAINS"
 
+        const val EXTRA_INTERNAL_GAIN = "extra_internal_gain"
+        const val EXTRA_MIC_GAIN = "extra_mic_gain"
         const val EXTRA_OPEN_EDITOR_ID = "extra_open_editor_id"
     }
 }

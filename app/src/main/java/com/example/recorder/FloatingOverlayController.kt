@@ -143,7 +143,7 @@ class FloatingOverlayController(
             RecordingStatus.COUNTDOWN -> "${state.countdownRemaining}s"
             RecordingStatus.RECORDING, RecordingStatus.PAUSED -> FormatUtils.formatDuration(state.elapsedMs)
             RecordingStatus.SAVING -> "Salvando"
-            RecordingStatus.IDLE -> "TelaCast"
+            RecordingStatus.IDLE -> "GameRec"
         }
 
         val isIdle = state.status == RecordingStatus.IDLE
@@ -222,7 +222,7 @@ class FloatingOverlayController(
         statusDot = dot
 
         val timer = TextView(context).apply {
-            text = "TelaCast"
+            text = "GameRec"
             setTextColor(Color.parseColor("#F4F6FA"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.MONOSPACE

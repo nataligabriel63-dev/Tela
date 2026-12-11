@@ -64,8 +64,9 @@ object RecorderController {
             }
             if (launchIntent != null) {
                 context.startActivity(launchIntent)
+            } else {
+                _requestProjectionEvents.tryEmit(Unit)
             }
-            _requestProjectionEvents.tryEmit(Unit)
         }
     }
 
@@ -124,6 +125,18 @@ object RecorderController {
             action = ScreenRecorderService.ACTION_TOGGLE_DRAWING
         }
         context.startService(intent)
+    }
+
+    fun updateGains(context: Context, internalGain: Float, micGain: Float) {
+        val status = _state.value.status
+        if (status == RecordingStatus.RECORDING || status == RecordingStatus.PAUSED) {
+            val intent = Intent(context, ScreenRecorderService::class.java).apply {
+                action = ScreenRecorderService.ACTION_UPDATE_GAINS
+                putExtra(ScreenRecorderService.EXTRA_INTERNAL_GAIN, internalGain)
+                putExtra(ScreenRecorderService.EXTRA_MIC_GAIN, micGain)
+            }
+            context.startService(intent)
+        }
     }
 
     fun setAudioModePreview(mode: AudioSourceMode) {

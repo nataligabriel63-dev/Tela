@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material3.Button
@@ -202,17 +203,35 @@ fun StudioScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
-                        Text(
-                            text = "TelaCast",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = "Estúdio de Gravação & Corte",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = StudioTextSecondary,
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = StudioSurfaceElevated,
+                            border = BorderStroke(1.dp, StudioBorder),
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SportsEsports,
+                                    contentDescription = "Logo Game Recorder",
+                                    tint = ElectricCrimson,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Game Recorder",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Text(
+                                text = "Estúdio de Gravação & Corte",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = StudioTextSecondary,
+                            )
+                        }
                     }
 
                     Surface(
@@ -439,7 +458,7 @@ fun StudioScreen(
                                     GainSliderRow(
                                         label = "Volume Interno (Sistema/Jogos)",
                                         value = settings.internalGain,
-                                        enabled = !isRecordingOrPaused,
+                                        enabled = true,
                                         accentColor = TelemetryCyan,
                                         onValueChange = { viewModel.setInternalGain(it) },
                                     )
@@ -450,7 +469,7 @@ fun StudioScreen(
                                     GainSliderRow(
                                         label = "Ganho do Microfone",
                                         value = settings.micGain,
-                                        enabled = !isRecordingOrPaused,
+                                        enabled = true,
                                         accentColor = ElectricCrimson,
                                         onValueChange = { viewModel.setMicGain(it) },
                                     )

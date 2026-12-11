@@ -65,7 +65,7 @@ class LibraryViewModel(
         viewModelScope.launch {
             recordingsRepository.saveToPublicGallery(recording)
                 .onSuccess {
-                    _toastEvents.tryEmit("Salvo em Filmes/TelaCast na Galeria!")
+                    _toastEvents.tryEmit("Salvo em Filmes/GameRecorder na Galeria!")
                 }
                 .onFailure { err ->
                     if (err.message == "USE_SAF_FALLBACK") {

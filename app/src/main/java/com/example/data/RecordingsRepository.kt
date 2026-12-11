@@ -28,7 +28,7 @@ class RecordingsRepository(private val context: Context) {
 
     fun getRecordingsDirectory(): File {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)?.let {
-            File(it, "TelaCast")
+            File(it, "GameRecorder")
         } ?: File(context.filesDir, "recordings")
         if (!dir.exists()) {
             dir.mkdirs()
@@ -38,7 +38,7 @@ class RecordingsRepository(private val context: Context) {
 
     fun createNewRecordingFile(isEditExport: Boolean = false): File {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val prefix = if (isEditExport) "TelaCast_Edit" else "TelaCast"
+        val prefix = if (isEditExport) "GameRecorder_Edit" else "GameRecorder"
         var candidate = File(getRecordingsDirectory(), "${prefix}_$stamp.mp4")
         var suffix = 1
         while (candidate.exists()) {
@@ -165,7 +165,7 @@ class RecordingsRepository(private val context: Context) {
                 put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
                 put(
                     MediaStore.Video.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_MOVIES}/TelaCast",
+                    "${Environment.DIRECTORY_MOVIES}/GameRecorder",
                 )
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }

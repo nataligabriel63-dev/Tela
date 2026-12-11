@@ -300,8 +300,16 @@ class ScreenRecorderEngine(
                     .takeIf { it.state == AudioRecord.STATE_INITIALIZED }
             }.getOrNull()
             if (micRecord != null) {
-                runCatching { micRecord?.startRecording() }
-                createdAny = true
+                val started = runCatching {
+                    micRecord?.startRecording()
+                    micRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                }.getOrDefault(false)
+                if (started) {
+                    createdAny = true
+                } else {
+                    runCatching { micRecord?.release() }
+                    micRecord = null
+                }
             }
         }
 
@@ -323,8 +331,16 @@ class ScreenRecorderEngine(
                     .takeIf { it.state == AudioRecord.STATE_INITIALIZED }
             }.getOrNull()
             if (internalRecord != null) {
-                runCatching { internalRecord?.startRecording() }
-                createdAny = true
+                val started = runCatching {
+                    internalRecord?.startRecording()
+                    internalRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                }.getOrDefault(false)
+                if (started) {
+                    createdAny = true
+                } else {
+                    runCatching { internalRecord?.release() }
+                    internalRecord = null
+                }
             }
         }
 
@@ -369,6 +385,7 @@ class ScreenRecorderEngine(
     private fun drainVideoEncoder() {
         val encoder = videoEncoder ?: return
         val bufferInfo = MediaCodec.BufferInfo()
+        var stopWaitStartMs = 0L
 
         while (true) {
             val outputIndex = try {
@@ -380,7 +397,11 @@ class ScreenRecorderEngine(
             if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
                 if (!isRunning.get() && !isStopping.get()) break
                 if (isStopping.get() && !isRunning.get()) {
-                    // Continue waiting briefly until EOS flag arrives
+                    if (stopWaitStartMs == 0L) {
+                        stopWaitStartMs = System.currentTimeMillis()
+                    } else if (System.currentTimeMillis() - stopWaitStartMs > 1800L) {
+                        break
+                    }
                     continue
                 }
             } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
@@ -392,6 +413,7 @@ class ScreenRecorderEngine(
                     }
                 }
             } else if (outputIndex >= 0) {
+                stopWaitStartMs = 0L
                 val encodedData = encoder.getOutputBuffer(outputIndex)
                 val isConfig = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
                 val isEos = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
@@ -429,6 +451,7 @@ class ScreenRecorderEngine(
         val mixedBytes = ByteArray(chunkShorts * 2)
         var totalFramesFed = 0L
         var lastLevelUiPushMs = 0L
+        var consecutiveEmptyReads = 0
 
         while (isRunning.get() && scope.isActive) {
             val micRead = micRecord?.read(micBuf, 0, chunkShorts) ?: 0
@@ -436,11 +459,21 @@ class ScreenRecorderEngine(
 
             val sampleCount = maxOf(micRead.coerceAtLeast(0), internalRead.coerceAtLeast(0))
             if (sampleCount <= 0) {
-                Thread.sleep(5L)
+                consecutiveEmptyReads++
+                if (consecutiveEmptyReads > 40 && !muxerStarted) {
+                    synchronized(muxerLock) {
+                        expectAudioTrack = false
+                        tryStartMuxerLocked()
+                    }
+                    break
+                }
+                Thread.sleep(10L)
                 continue
             }
+            consecutiveEmptyReads = 0
 
             if (isPaused.get()) {
+                Thread.sleep(10L)
                 continue
             }
 
@@ -519,6 +552,7 @@ class ScreenRecorderEngine(
     private fun drainAudioEncoder() {
         val encoder = audioEncoder ?: return
         val bufferInfo = MediaCodec.BufferInfo()
+        var stopWaitStartMs = 0L
 
         while (true) {
             val outputIndex = try {
@@ -529,7 +563,16 @@ class ScreenRecorderEngine(
 
             if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
                 if (!isRunning.get() && !isStopping.get()) break
+                if (isStopping.get() && !isRunning.get()) {
+                    if (stopWaitStartMs == 0L) {
+                        stopWaitStartMs = System.currentTimeMillis()
+                    } else if (System.currentTimeMillis() - stopWaitStartMs > 1800L) {
+                        break
+                    }
+                    continue
+                }
             } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                stopWaitStartMs = 0L
                 synchronized(muxerLock) {
                     val muxer = mediaMuxer ?: return
                     if (audioTrackIndex < 0) {
@@ -538,6 +581,7 @@ class ScreenRecorderEngine(
                     }
                 }
             } else if (outputIndex >= 0) {
+                stopWaitStartMs = 0L
                 val encodedData = encoder.getOutputBuffer(outputIndex)
                 val isConfig = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
                 val isEos = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0

@@ -418,9 +418,13 @@ fun EditorScreen(
                             trimStartMs = editConfig.trimStartMs,
                             trimEndMs = editConfig.trimEndMs,
                             currentPositionMs = currentPositionMs,
-                            onTrimChanged = { newStart, newEnd ->
-                                viewModel.updateTrimRange(newStart, newEnd)
+                            onTrimStartChanged = { newStart ->
+                                viewModel.updateTrimRange(newStart, editConfig.trimEndMs)
                                 exoPlayer.seekTo(newStart)
+                            },
+                            onTrimEndChanged = { newEnd ->
+                                viewModel.updateTrimRange(editConfig.trimStartMs, newEnd)
+                                exoPlayer.seekTo((newEnd - 400L).coerceAtLeast(editConfig.trimStartMs))
                             },
                             onSeek = { targetMs ->
                                 exoPlayer.seekTo(targetMs)
@@ -735,7 +739,8 @@ private fun FilmstripTrimTimeline(
     trimStartMs: Long,
     trimEndMs: Long,
     currentPositionMs: Long,
-    onTrimChanged: (Long, Long) -> Unit,
+    onTrimStartChanged: (Long) -> Unit,
+    onTrimEndChanged: (Long) -> Unit,
     onSeek: (Long) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -849,7 +854,7 @@ private fun FilmstripTrimTimeline(
                         val minSpan = 500L.coerceAtMost(latestTotal)
                         val nextStart = (latestStart + deltaMs)
                             .coerceIn(0L, (latestEnd - minSpan).coerceAtLeast(0L))
-                        onTrimChanged(nextStart, latestEnd)
+                        onTrimStartChanged(nextStart)
                     }
                 },
         ) {
@@ -880,7 +885,7 @@ private fun FilmstripTrimTimeline(
                         val minSpan = 500L.coerceAtMost(latestTotal)
                         val nextEnd = (latestEnd + deltaMs)
                             .coerceIn((latestStart + minSpan).coerceAtMost(latestTotal), latestTotal)
-                        onTrimChanged(latestStart, nextEnd)
+                        onTrimEndChanged(nextEnd)
                     }
                 },
         ) {

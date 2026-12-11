@@ -102,12 +102,14 @@ class StudioViewModel(
     }
 
     fun setInternalGain(gain: Float) {
+        RecorderController.updateGains(appContext, gain, settings.value.micGain)
         viewModelScope.launch {
             settingsRepository.updateSettings { it.copy(internalGain = gain) }
         }
     }
 
     fun setMicGain(gain: Float) {
+        RecorderController.updateGains(appContext, settings.value.internalGain, gain)
         viewModelScope.launch {
             settingsRepository.updateSettings { it.copy(micGain = gain) }
         }
